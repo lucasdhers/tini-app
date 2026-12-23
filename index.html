@@ -230,6 +230,20 @@ function setProd(v){
   var esB = v==='Bombilla';
   $('v-bomb').checked = esB ? false : prodDe(v).bomb;
   $('l-bomb').style.display = esB ? 'none' : 'flex';
+  // Producto por porcentaje que no respeta "Está Luqui" (Mateo): se esconde el interruptor y se recuerda su valor.
+  var sl = (L.sinLuqui||[]).indexOf(v)>=0;
+  if (sl && !S._sl){ S._prevL = S.luqui; S.luqui=false; $('v-luqui').checked=false; }
+  if (!sl && S._sl){ S.luqui=!!S._prevL; $('v-luqui').checked=S.luqui; }
+  S._sl = sl; $('l-luqui').style.display = sl ? 'none' : 'flex';
+  pintarDet(); pintarTipo();
+}
+// Después de vender se vuelve a elegir el producto (igual que el precio): sin producto, sin diseño y sin bombilla marcada.
+function limpiarProd(){
+  S.prod=null; S.det=null;
+  botones('g-prod', L.productos.map(function(p){ return p.n; }), null, 'setProd');
+  $('v-bomb').checked=false; $('l-bomb').style.display='flex';
+  if (S._sl){ S.luqui=!!S._prevL; $('v-luqui').checked=S.luqui; S._sl=false; }
+  $('l-luqui').style.display='flex';
   pintarDet(); pintarTipo();
 }
 function disenosDe(prod){ return (L.disenos||[]).filter(function(d){ return String(d.p||'Camionero').toLowerCase()===String(prod||'').toLowerCase(); }); }
@@ -277,7 +291,7 @@ function guardarVenta(){
   corre(function(r){
     if (r.offline) toast('📵 Guardada SIN SEÑAL · '+money(r.importe)+' · se envía sola cuando haya señal'); else toast('Venta guardada · '+money(r.importe)+(r.bombilla?' · con bombilla':'')+(r.luqui>0?' · Luqui '+money(r.luqui):''));
     $('v-precio').value=''; $('v-cant').value=1; $('v-desc').value=''; vista();
-    $('v-bomb').checked = prodDe(S.prod).bomb; if (esDiseno(opcionesDe(S.prod))) S.det=null; pintarDet(); pintarTipo();
+    limpiarProd();
     cargarHoy();
   }).withFailureHandler(fail).addVenta({
     fecha:$('v-fecha').value, quien:S.quien, feria:S.feria, producto:S.prod, precio:precio,
