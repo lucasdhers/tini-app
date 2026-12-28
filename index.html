@@ -392,6 +392,11 @@ function netoTxt(bel, tini){
 }
 function elegirDia(fe){ S.diaSaldo = fe; pintarSaldo(); }
 function hace(ts){ var m=Math.round((Date.now()-ts)/60000); return m<1?'un momento':(m<60?m+' min':(m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' días')); }
+// Los productos del Saldo (de todos los días y de cada día) siempre salen en el mismo orden: el de la pestaña Listas. Los que no estén en Listas van al final.
+function ordenProd(a){
+  var o = (L && L.productos ? L.productos : []).map(function(p){ return String(p.n); });
+  return a.slice().sort(function(x,y){ var i=o.indexOf(x.n), j=o.indexOf(y.n); return (i<0?999:i)-(j<0?999:j); });
+}
 function pintarSaldo(){
   var r = SA; if (!r) return;
   var off = r._cache ? '<div class="vacio" style="padding:6px 0;color:var(--err)">📵 Sin señal · datos de hace '+hace(r._cache)+'. Para pagar necesitás señal.</div>' : '';
@@ -408,7 +413,7 @@ function pintarSaldo(){
     var neto = dsel.bel - dsel.tini;
     var a1 = neto===0 ? '<div class="card big"><small>'+esc(diaLabel(dsel.fe))+'</small><b class="ok">A mano</b></div>'
       : '<div class="card big"><small>'+esc(diaLabel(dsel.fe))+' · '+(neto>0?'Bel le debe a Tini':'Tini le debe a Bel')+'</small><b>'+money(Math.abs(neto))+'</b></div>';
-    var pr1 = dsel.productos.map(function(p){ return '<div class="fila"><span>'+esc(p.n)+'</span><b>'+p.cant+'</b></div>'; }).join('');
+    var pr1 = ordenProd(dsel.productos).map(function(p){ return '<div class="fila"><span>'+esc(p.n)+'</span><b>'+p.cant+'</b></div>'; }).join('');
     var vt = dsel.ventas.map(function(v){
       var sub = [v.dya===true?'de Tini':(v.dya===false?'de Bel':''), v.f, v.d].filter(function(x){ return x; }).join(' · ');
       return '<div class="fila"><span>'+esc(v.q)+' · '+esc(v.p)+(v.c>1?' ×'+v.c:'')+(sub?'<br><small>'+esc(sub)+'</small>':'')+'</span><b>'+money(v.m)+'</b></div>';
@@ -426,7 +431,7 @@ function pintarSaldo(){
   (function(){
     var a = r.monto===0 ? '<div class="card big"><small>Cuentas</small><b class="ok">Están a mano</b></div>'
       : '<div class="card big"><small>'+esc(r.texto)+'</small><b>'+money(r.monto)+'</b></div>';
-    var prods = r.productos.filter(function(p){ return p.cant>0; });
+    var prods = ordenProd(r.productos.filter(function(p){ return p.cant>0; }));
     var pr = prods.length ? prods.map(function(p){ return '<div class="fila"><span>'+esc(p.n)+'</span><b>'+p.cant+'</b></div>'; }).join('') : '<div class="vacio" style="padding:10px 0">No hay nada pendiente.</div>';
     var det = r.detalle.length ? r.detalle.map(function(x){
       return '<div class="fila"><span>'+esc(x.fecha)+'</span><span><small>Bel→Tini</small> '+money(x.bel)+' &nbsp; <small>Tini→Bel</small> '+money(x.tini)+'</span></div>';
