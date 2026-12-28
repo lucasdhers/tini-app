@@ -401,11 +401,13 @@ function pintarSaldo(){
   var r = SA; if (!r) return;
   var off = r._cache ? '<div class="vacio" style="padding:6px 0;color:var(--err)">📵 Sin señal · datos de hace '+hace(r._cache)+'. Para pagar necesitás señal.</div>' : '';
   var dsel = null;
-  r.dias.forEach(function(d){ if (d.fe===S.diaSaldo) dsel = d; });
+  // Solo se ofrecen los días con deuda entre Bel y Tini; los que ya están a mano no aparecen (siguen sumando en "Todos").
+  var diasDeuda = r.dias.filter(function(d){ return d.bel - d.tini !== 0; });
+  diasDeuda.forEach(function(d){ if (d.fe===S.diaSaldo) dsel = d; });
   var chips = '';
-  if (r.dias.length){
+  if (diasDeuda.length){
     chips = '<div class="dias"><button class="op'+(dsel?'':' on')+'" onclick="elegirDia(\'\')">Todos<small>'+esc(netoTxt(r.bel, r.tini))+'</small></button>'+
-      r.dias.map(function(d){
+      diasDeuda.map(function(d){
         return '<button class="op'+(dsel&&dsel.fe===d.fe?' on':'')+'" onclick="elegirDia(\''+d.fe+'\')">'+esc(diaLabel(d.fe))+'<small>'+esc(netoTxt(d.bel, d.tini))+'</small></button>';
       }).join('')+'</div>';
   }
