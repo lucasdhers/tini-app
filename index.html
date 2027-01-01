@@ -122,11 +122,11 @@
     <div id="det-box" style="display:none"><label class="t" id="det-lbl">Diseño</label><div id="det-ui"></div></div>
 
     <label class="t">Precio (en miles)</label>
-    <div class="step"><button type="button" onclick="paso('v-precio',-1)">−</button><input type="number" id="v-precio" inputmode="decimal" step="any" min="0" placeholder="0" oninput="vista()"><button type="button" onclick="paso('v-precio',1)">+</button></div>
+    <div class="step"><button type="button" onclick="paso('v-precio',-1)">−</button><input type="text" id="v-precio" inputmode="decimal" autocomplete="off" placeholder="0" oninput="limpiarNum(this); vista()"><button type="button" onclick="paso('v-precio',1)">+</button></div>
     <div class="prev" id="prev">= $0</div>
 
     <label class="t">Cantidad</label>
-    <div class="step"><button type="button" onclick="paso('v-cant',-1)">−</button><input type="number" id="v-cant" inputmode="numeric" value="1" min="1"><button type="button" onclick="paso('v-cant',1)">+</button></div>
+    <div class="step"><button type="button" onclick="paso('v-cant',-1)">−</button><input type="number" id="v-cant" inputmode="numeric" value="0" min="0"><button type="button" onclick="paso('v-cant',1)">+</button></div>
 
     <label class="t">Descripción</label>
     <input type="text" id="v-desc" autocomplete="off" placeholder="Ej: Flor fondo amarillo">
@@ -145,7 +145,7 @@
     <label class="t">Feria</label><select id="e-feria"></select>
     <label class="t">Producto</label><select id="e-prod" onchange="editProdCambio()"></select>
     <div id="e-det-box" style="display:none"><label class="t">Diseño o tipo</label><select id="e-det"></select></div>
-    <label class="t">Precio (en miles)</label><input type="number" id="e-precio" inputmode="decimal" step="any">
+    <label class="t">Precio (en miles)</label><input type="text" id="e-precio" inputmode="decimal" autocomplete="off" oninput="limpiarNum(this)">
     <label class="t">Cantidad</label><input type="number" id="e-cant" inputmode="numeric">
     <label class="t">Descripción</label><input type="text" id="e-desc" autocomplete="off">
     <label class="chk"><input type="checkbox" id="e-dya"> Producto de Tini (Dar y Amar)</label>
@@ -281,8 +281,10 @@ function pintarTipo(){
 function setTipo(v){ S.tipo=v; pintarTipo(); }
 function paso(id, d){
   var el=$(id), v=parseFloat(String(el.value).replace(',','.')); if(isNaN(v)) v=0;
-  v = Math.max(id==='v-cant'?1:0, v+d); el.value = (Math.round(v*100)/100); vista();
+  v = Math.max(0, v+d); v = Math.round(v*100)/100; el.value = (id==='v-precio' ? String(v).replace('.', ',') : v); vista();
 }
+// El precio se escribe con coma (como en el teclado del iPhone) o con punto; solo deja números y un separador.
+function limpiarNum(el){ el.value = el.value.replace(/[^0-9.,]/g, ''); }
 function vista(){ var v=parseFloat(String($('v-precio').value).replace(',','.')); $('prev').textContent = '= '+money((isNaN(v)?0:v)*1000); }
 
 // Botón flotante "+" de Ventas: abre el formulario de una venta nueva (fecha de hoy y "Está Luqui" según la feria).
@@ -293,10 +295,10 @@ function guardarVenta(){
   if (!S.prod){ toast('Elegí el producto', true); return; }
   if (opcionesDe(S.prod).length && !S.det){ toast(esDiseno(opcionesDe(S.prod)) ? (opcionesDe(S.prod).some(function(o){return o.op==='Liso';}) ? 'Elegí el diseño (o Liso)' : 'Elegí el diseño') : 'Elegí el tipo', true); return; }
   if ($('v-precio').value===''){ toast('Poné el precio (en miles)', true); return; }
-  var precio = $('v-precio').value;
+  var precio = String($('v-precio').value).trim().replace(',', '.');
   corre(function(r){
     if (r.offline) toast('📵 Guardada SIN SEÑAL · '+money(r.importe)+' · se envía sola cuando haya señal'); else toast('Venta guardada · '+money(r.importe)+(r.bombilla?' · con bombilla':'')+(r.luqui>0?' · Luqui '+money(r.luqui):''));
-    $('v-precio').value=''; $('v-cant').value=1; $('v-desc').value=''; vista();
+    $('v-precio').value=''; $('v-cant').value=0; $('v-desc').value=''; vista();
     limpiarProd();
     cargarHoy(); ir('ventas');
   }).withFailureHandler(fail).addVenta({
@@ -353,7 +355,7 @@ function abrirEdit(i){
   var x = V.lista[i]; V.sel = x;
   $('e-fecha').value = x.fecha;
   opts('e-quien', L.quienes, x.quien); opts('e-feria', L.ferias, x.feria); opts('e-prod', L.productos.map(function(p){return p.n;}), x.producto);
-  $('e-precio').value = x.precio; $('e-cant').value = x.cant; $('e-desc').value = x.desc;
+  $('e-precio').value = String(x.precio).replace('.', ','); $('e-cant').value = x.cant; $('e-desc').value = x.desc;
   pintarEditDet(x.producto, x.detalle);
   $('e-dya').checked = x.dya; $('e-bomb').checked = x.bomb; $('e-pag').checked = x.pagado; $('e-luqui').checked = x.esta; $('e-plq').checked = x.pagadoL;
   ir('edit');
@@ -362,7 +364,7 @@ function guardarEdit(){
   var x = V.sel; if(!x) return;
   corre(function(){ toast('Venta modificada'); ir('ventas'); cargarHoy(); }).withFailureHandler(fail).editVenta({
     row:x.row, antes:x, nuevo:{ fecha:$('e-fecha').value, quien:$('e-quien').value, feria:$('e-feria').value, producto:$('e-prod').value,
-      precio:$('e-precio').value, cantidad:$('e-cant').value, descripcion:$('e-desc').value, dya:$('e-dya').checked, bombilla:$('e-bomb').checked, pagado:$('e-pag').checked,
+      precio:String($('e-precio').value).trim().replace(',', '.'), cantidad:$('e-cant').value, descripcion:$('e-desc').value, dya:$('e-dya').checked, bombilla:$('e-bomb').checked, pagado:$('e-pag').checked,
       detalle:($('e-det-box').style.display==='none'?'':$('e-det').value), esta:$('e-luqui').checked, pagadoL:$('e-plq').checked }
   });
 }
